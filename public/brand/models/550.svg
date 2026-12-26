@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 140">
+  <!-- Our own lettering: hand-painted 1950s race numbers. Fat round brush, leaning forward. -->
+  <g transform="translate(52 16) skewX(-13)" fill="none" stroke="#000" stroke-width="27" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M82 4H36L27 46C44 36 86 36 86 70C86 108 34 112 16 88"/>
+    <path d="M82 4H36L27 46C44 36 86 36 86 70C86 108 34 112 16 88" transform="translate(112 0)"/>
+    <ellipse cx="277" cy="54" rx="34" ry="50"/>
+  </g>
+</svg>

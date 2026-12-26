@@ -35,6 +35,14 @@ export interface Car {
   photos: string[];
   // Hidden cars stay in the admin but are left off the kiosk.
   hidden?: boolean;
+  // Former residents: cars he used to own. They're listed on the garage's
+  // Former Residents timeline instead of the grid; each opens its own detail page from there.
+  // `hidden` doesn't apply to them — see lib/carFilters.ts.
+  former?: boolean;
+  yearBought?: number;
+  // Admin-only reference for which car this was; not shown on the kiosk.
+  color?: string; // paint name, e.g. "GT Silver"
+  colorHex?: string; // swatch beside the paint name
 }
 
 const CARS_COLLECTION = "cars";
@@ -87,7 +95,8 @@ async function revalidateKiosk(): Promise<void> {
 }
 
 export async function saveCar(car: Car): Promise<void> {
-  await setDoc(doc(db, CARS_COLLECTION, car.id), car);
+  // Firestore rejects `undefined`, which cleared optional fields produce.
+  await setDoc(doc(db, CARS_COLLECTION, car.id), JSON.parse(JSON.stringify(car)));
   await revalidateKiosk();
 }
 

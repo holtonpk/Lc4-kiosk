@@ -3,11 +3,14 @@ import {useState} from "react";
 import {useRouter} from "next/navigation";
 import Image from "next/image";
 import {useCars, deleteCar, saveCar, type Car} from "@/lib/cars";
+import {byYearBought} from "@/lib/carFilters";
 import ConfirmDialog from "@/components/ConfirmDialog";
 
 export default function AdminHomePage() {
   const router = useRouter();
-  const {cars, loading} = useCars();
+  const {cars: allCars, loading} = useCars();
+  const cars = allCars.filter((car) => !car.former);
+  const former = allCars.filter((car) => car.former).sort(byYearBought);
   const [toDelete, setToDelete] = useState<Car | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [toggling, setToggling] = useState<string | null>(null);
@@ -108,6 +111,63 @@ export default function AdminHomePage() {
             </div>
           ))}
         </div>
+      )}
+
+      {!loading && (
+        <section className="mt-12">
+          <div className="flex items-center justify-between gap-4 mb-2">
+            <h2 className="text-3xl font-bold text-zinc-900">Former Residents</h2>
+            <button
+              onClick={() => router.push("/admin/former/new")}
+              className="rounded-xl border border-zinc-900 px-6 py-4 text-body font-semibold text-zinc-900 hover:bg-zinc-50"
+            >
+              + Add Former Resident
+            </button>
+          </div>
+          <p className="text-caption text-zinc-500 mb-6">
+            Cars no longer owned, listed on the kiosk by the year they were bought. To move a car here from
+            the garage, edit it and turn on &quot;Former Resident&quot;.
+          </p>
+          {former.length === 0 ? (
+            <p className="text-body text-zinc-500">
+              None yet. The kiosk only shows the Former Residents tab once there&apos;s at least one.
+            </p>
+          ) : (
+            <div className="rounded-2xl bg-white shadow divide-y divide-zinc-100">
+              {former.map((car) => (
+                <div key={car.id} className="flex items-center gap-4 px-4 py-3">
+                  <p className="w-14 flex-none text-body font-bold text-zinc-400">{car.yearBought ?? "—"}</p>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-body font-bold text-zinc-900">
+                      {car.year} {car.shortName || "Untitled Vehicle"}
+                    </p>
+                    <p className="flex items-center gap-2 text-caption text-zinc-500">
+                      {car.colorHex && (
+                        <span
+                          className="h-4 w-4 flex-none rounded-full border border-zinc-300"
+                          style={{backgroundColor: car.colorHex}}
+                        />
+                      )}
+                      {car.color || "No color set"}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => router.push(`/admin/${car.id}`)}
+                    className="rounded-lg bg-zinc-900 text-white px-5 py-2.5 text-caption font-semibold hover:bg-zinc-700"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => setToDelete(car)}
+                    className="rounded-lg border border-zinc-300 text-zinc-600 px-3 py-2.5 text-caption font-semibold hover:bg-zinc-50"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       <ConfirmDialog

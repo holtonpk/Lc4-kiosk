@@ -6,6 +6,7 @@ import {emptyCar, newCarId, saveCar, deleteCar, type Car, type CarSpec} from "@/
 import {uploadCarImage, uploadCarVideo, deleteCarFile} from "@/lib/storage";
 import {prepareHeroImage} from "@/lib/heroImage";
 import {youTubeId, youTubeEmbed, youTubeWatchUrl} from "@/lib/youtube";
+import {PAINTS, paintHex} from "@/lib/paint";
 import ConfirmDialog from "@/components/ConfirmDialog";
 
 type SpecKey = keyof CarSpec;
@@ -51,37 +52,37 @@ function Field({
   );
 }
 
-function VisibilityToggle({
-  visible,
+function Toggle({
+  label,
+  description,
+  on,
   onChange,
 }: {
-  visible: boolean;
-  onChange: (visible: boolean) => void;
+  label: string;
+  description: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
 }) {
   return (
     <button
       type="button"
       role="switch"
-      aria-checked={visible}
-      onClick={() => onChange(!visible)}
+      aria-checked={on}
+      onClick={() => onChange(!on)}
       className="flex w-full items-center justify-between gap-4 text-left"
     >
       <span>
-        <span className="block text-body font-bold text-zinc-900">Show on Kiosk</span>
-        <span className="block text-caption text-zinc-500">
-          {visible
-            ? "This vehicle appears in the garage."
-            : "Hidden from the garage. It stays here in the admin for later."}
-        </span>
+        <span className="block text-body font-bold text-zinc-900">{label}</span>
+        <span className="block text-caption text-zinc-500">{description}</span>
       </span>
       <span
         className={`relative h-8 w-14 flex-none rounded-full transition-colors ${
-          visible ? "bg-[#5B9BD5]" : "bg-zinc-300"
+          on ? "bg-[#5B9BD5]" : "bg-zinc-300"
         }`}
       >
         <span
           className={`absolute top-1 left-1 h-6 w-6 rounded-full bg-white shadow transition-transform ${
-            visible ? "translate-x-6" : ""
+            on ? "translate-x-6" : ""
           }`}
         />
       </span>
@@ -301,7 +302,7 @@ function VideoEditor({
   );
 }
 
-export default function CarForm({mode, car}: {mode: "new" | "edit"; car?: Car}) {
+export default function CarForm({mode, car, former = false}: {mode: "new" | "edit"; car?: Car; former?: boolean}) {
   const router = useRouter();
   const [id] = useState(() => car?.id ?? newCarId());
   const [form, setForm] = useState<Omit<Car, "id">>(() => {
@@ -309,7 +310,8 @@ export default function CarForm({mode, car}: {mode: "new" | "edit"; car?: Car}) 
       const {id: _omit, ...rest} = car;
       return rest;
     }
-    return emptyCar();
+    // New former residents start hidden so older kiosk builds skip them (see lib/carFilters.ts).
+    return {...emptyCar(), former, hidden: former};
   });
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -390,7 +392,8 @@ export default function CarForm({mode, car}: {mode: "new" | "edit"; car?: Car}) 
 
   async function handleSave() {
     setSaving(true);
-    await saveCar({id, ...form});
+    // Former residents only have a short name; keep the full name in step.
+    await saveCar({id, ...form, model: form.former ? form.model || form.shortName : form.model});
     const toDelete = pendingDeletes.current;
     pendingDeletes.current = [];
     await Promise.all(toDelete.map(deleteCarFile));
@@ -418,12 +421,106 @@ export default function CarForm({mode, car}: {mode: "new" | "edit"; car?: Car}) 
 
       <div className="flex flex-col gap-8">
         {/* Visibility */}
-        <section className="rounded-2xl bg-white p-6 shadow">
-          <VisibilityToggle
-            visible={!form.hidden}
-            onChange={(visible) => update("hidden", !visible)}
+        <section className="rounded-2xl bg-white p-6 shadow flex flex-col gap-6">
+          <Toggle
+            label="Former Resident"
+            description={
+              form.former
+                ? "No longer owned. Listed under Former Residents on the kiosk."
+                : "Turn on when this car has been sold. It moves from the garage to Former Residents."
+            }
+            on={!!form.former}
+            onChange={(on) => update("former", on)}
           />
+          {!form.former && (
+            <Toggle
+              label="Show on Kiosk"
+              description={
+                form.hidden
+                  ? "Hidden from the garage. It stays here in the admin for later."
+                  : "This vehicle appears in the garage."
+              }
+              on={!form.hidden}
+              onChange={(visible) => update("hidden", !visible)}
+            />
+          )}
         </section>
+
+        {/* Former resident details */}
+        {form.former && (
+          <section className="rounded-2xl bg-white p-6 shadow">
+            <h2 className="text-body font-bold text-zinc-900 mb-4">Former Resident Details</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field
+                label="Name"
+                value={form.shortName}
+                onChange={(v) => update("shortName", v)}
+                placeholder="e.g. 911 GT3 RS"
+              />
+              <Field
+                label="Model Year"
+                type="number"
+                value={form.year}
+                onChange={(v) => update("year", Number(v) || 0)}
+              />
+              <NumberField
+                label="Year Bought"
+                value={form.yearBought}
+                onChange={(v) => update("yearBought", v)}
+                placeholder="e.g. 2020"
+                hint="Former Residents are listed in this order."
+              />
+              <Field
+                label="Color (for your reference, not shown on the kiosk)"
+                value={form.color || ""}
+                onChange={(v) => {
+                  update("color", v);
+                  const hex = paintHex(v);
+                  if (hex) update("colorHex", hex);
+                }}
+                placeholder="e.g. Lizard Green"
+              />
+            </div>
+            <div className="mt-4">
+              <span className="block text-caption font-semibold text-zinc-700 mb-1.5">Color Swatch</span>
+              <div className="flex flex-wrap items-center gap-2">
+                {PAINTS.map((paint) => (
+                  <button
+                    key={paint.name}
+                    type="button"
+                    onClick={() => {
+                      update("color", paint.name);
+                      update("colorHex", paint.hex);
+                    }}
+                    className={`flex items-center gap-2 rounded-full border px-3 text-caption font-semibold text-zinc-700 hover:bg-zinc-50 ${
+                      form.colorHex === paint.hex ? "border-zinc-900" : "border-zinc-300"
+                    }`}
+                  >
+                    <span
+                      className="h-5 w-5 flex-none rounded-full border border-zinc-300"
+                      style={{backgroundColor: paint.hex}}
+                    />
+                    {paint.name}
+                  </button>
+                ))}
+                <label className="flex items-center gap-2 rounded-full border border-zinc-300 px-3 text-caption font-semibold text-zinc-700">
+                  <input
+                    type="color"
+                    value={form.colorHex || "#888888"}
+                    onChange={(e) => update("colorHex", e.target.value)}
+                    className="h-8 w-8 min-h-0 flex-none cursor-pointer border-0 bg-transparent p-0"
+                    style={{minHeight: 0}}
+                  />
+                  Custom
+                </label>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Everything below is for cars in the garage; a former resident keeps it saved but unused. */}
+        {!form.former && (
+          <>
 
         {/* Basic info */}
         <section className="rounded-2xl bg-white p-6 shadow">
@@ -508,7 +605,10 @@ export default function CarForm({mode, car}: {mode: "new" | "edit"; car?: Car}) 
           </div>
         </section>
 
-        {/* Hero image */}
+          </>
+        )}
+
+        {/* Hero image — garage cards and the Former Residents timeline both use it */}
         <section className="rounded-2xl bg-white p-6 shadow">
           <h2 className="text-body font-bold text-zinc-900 mb-4">Main Photo</h2>
           <div className="flex items-center gap-5">
@@ -543,6 +643,8 @@ export default function CarForm({mode, car}: {mode: "new" | "edit"; car?: Car}) 
           </div>
         </section>
 
+        {!form.former && (
+          <>
         {/* Specs */}
         <section className="rounded-2xl bg-white p-6 shadow flex flex-col gap-6">
           <h2 className="text-body font-bold text-zinc-900">Specifications</h2>
@@ -603,6 +705,9 @@ export default function CarForm({mode, car}: {mode: "new" | "edit"; car?: Car}) 
             {uploadingPhotos ? "Uploading…" : "+ Add Photos"}
           </label>
         </section>
+
+          </>
+        )}
 
         {mode === "edit" && (
           <button

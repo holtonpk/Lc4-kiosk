@@ -206,3 +206,175 @@ select,
 .b-r {
   border: 1px solid red !important;
 }
+
+/*
+ * Former Residents timeline. Rows fill a column top to bottom and shrink to
+ * fit, so the whole list stays on one screen. --rows is the landscape rows per
+ * column, --count the total (portrait is always a single column).
+ */
+.timeline {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-template-rows: repeat(var(--rows), minmax(0, calc(var(--spacing-s8) * 2.5)));
+  column-gap: var(--spacing-s8);
+  align-content: center;
+}
+@media (orientation: portrait) {
+  .timeline {
+    grid-template-rows: repeat(var(--count), minmax(0, calc(var(--spacing-s8) * 2.5)));
+  }
+}
+.timeline-row {
+  display: grid;
+  /* year bought (four Bebas digits) / rail / photo (2:1 at full row height) / name */
+  grid-template-columns: calc(var(--text-title) * 2.2) var(--spacing-s2) calc(var(--spacing-s8) * 4.5) minmax(0, 1fr);
+  column-gap: var(--spacing-s3);
+  align-items: center;
+  min-height: 0;
+}
+/* The rail: a line running through every row with a dot at each car. */
+.timeline-rail {
+  position: relative;
+  align-self: stretch;
+  background: linear-gradient(var(--color-zinc-800), var(--color-zinc-800)) center / 1px 100% no-repeat;
+}
+.timeline-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--spacing-s1);
+  height: var(--spacing-s1);
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+/*
+ * Former Residents, horizontal version: one long rail you swipe along. The
+ * car in the middle is in focus; its neighbours sit smaller and dimmer, and
+ * the ones beyond fade off both edges so it's plain there are more.
+ */
+.strip-wrap {
+  --stop-w: 38vw; /* one car's share of the rail; its photo is this wide */
+}
+@media (orientation: portrait) {
+  .strip-wrap {
+    --stop-w: 70vw;
+  }
+}
+.strip {
+  display: flex;
+  align-items: center;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  touch-action: pan-x; /* the kiosk turns touch scrolling off everywhere else */
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-inline: calc(50% - var(--stop-w) / 2);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%);
+}
+.strip::-webkit-scrollbar {
+  display: none;
+}
+.strip-stop {
+  flex: none;
+  width: var(--stop-w);
+  scroll-snap-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+/* --focus runs from 1 (this car is dead centre) to 0 (a stop away or more)
+   and is kept up to date as the strip scrolls, so each car grows and
+   brightens continuously as it comes into the middle. */
+.strip-photo {
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  transform-origin: 50% 92%;
+  transform: scale(calc(0.7 + 0.3 * var(--focus, 0)));
+  opacity: calc(0.38 + 0.62 * var(--focus, 0));
+}
+.strip-text {
+  opacity: calc(0.4 + 0.6 * var(--focus, 0));
+}
+/* The rail: one line through every stop, with a dot at each car. */
+.strip-rail {
+  position: relative;
+  width: 100%;
+  height: var(--spacing-s4);
+  margin-top: calc(var(--spacing-s6) * 1.5);
+  background: linear-gradient(var(--color-zinc-800), var(--color-zinc-800)) center / 100% 1px no-repeat;
+}
+.strip-rail::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--spacing-s1);
+  height: var(--spacing-s1);
+  border-radius: 50%;
+  background: var(--blue);
+  transform: scale(calc(1 + 0.8 * var(--focus, 0)));
+}
+/* Photos never start a browser image-drag while the strip is being dragged. */
+.strip img {
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+/* Former Residents "swipe to explore" prompt. The hand stays where it is and
+   turns a little about the wrist, so the fingertip does the travelling: a
+   short beat, a quick flick to the right with the finger down (the blue bead
+   shows the touch), an easy lift back, a second flick, then it holds there.
+   The second flick lands at 1.4s (47% of 3s), which is when the plate starts
+   to fade: keep SWIPE_PROMPT_MS in GarageView.tsx in step with it. */
+@keyframes swipe-flick {
+  0%, 8% {
+    transform: rotate(-12deg);
+  }
+  19% {
+    transform: translateX(1.2px) rotate(13deg);
+  }
+  36% {
+    transform: translateY(-0.8px) rotate(-12deg);
+  }
+  47%, 72% {
+    transform: translateX(1.2px) rotate(13deg);
+  }
+  100% {
+    transform: rotate(-12deg);
+  }
+}
+@keyframes swipe-touch {
+  0%, 5% {
+    opacity: 0;
+  }
+  8%, 18% {
+    opacity: 1;
+  }
+  23%, 34% {
+    opacity: 0;
+  }
+  36%, 46% {
+    opacity: 1;
+  }
+  54%, 100% {
+    opacity: 0;
+  }
+}
+.swipe-hand {
+  transform-origin: 13px 22px; /* the wrist, in the drawing's own units */
+  animation: swipe-flick 3s cubic-bezier(0.3, 0, 0.25, 1) infinite;
+}
+.swipe-bead {
+  animation: swipe-touch 3s linear infinite;
+}
+.swipe-hand path,
+.swipe-line {
+  vector-effect: non-scaling-stroke;
+  stroke-width: calc(var(--text-caption) * 0.09);
+}

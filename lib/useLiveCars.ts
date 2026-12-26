@@ -1,5 +1,6 @@
 import {useEffect, useState} from "react";
 import type {Car} from "@/lib/cars";
+import {onKiosk} from "@/lib/carFilters";
 
 // Live kiosk data. Pages render instantly from the server-provided cars, then
 // — once the browser is idle, so first paint isn't slowed — Firestore is
@@ -31,7 +32,7 @@ function afterIdle(start: () => Promise<Unsubscribe>): Unsubscribe {
   };
 }
 
-// All visible cars, in the same order as the server query.
+// Every car the kiosk shows (garage and former residents), in the same order as the server query.
 export function useLiveCars(initial: Car[]): Car[] {
   const [cars, setCars] = useState(initial);
   useEffect(
@@ -44,7 +45,7 @@ export function useLiveCars(initial: Car[]): Car[] {
         return onSnapshot(query(collection(db, "cars"), orderBy("year")), (snap) => {
           // Offline, Firestore reports an empty local cache — never let that blank the garage.
           if (snap.metadata.fromCache) return;
-          setCars(snap.docs.map((d) => d.data() as Car).filter((c) => !c.hidden));
+          setCars(snap.docs.map((d) => d.data() as Car).filter(onKiosk));
         });
       }),
     [],
@@ -52,7 +53,7 @@ export function useLiveCars(initial: Car[]): Car[] {
   return cars;
 }
 
-// One car; null once it's deleted or hidden in the admin.
+// One car, in the garage or a former resident; null once it's deleted or hidden in the admin.
 export function useLiveCar(initial: Car): Car | null {
   const [car, setCar] = useState<Car | null>(initial);
   useEffect(
@@ -66,7 +67,7 @@ export function useLiveCar(initial: Car): Car | null {
           // Offline, a cache miss looks like "deleted" — only trust the server.
           if (snap.metadata.fromCache) return;
           const next = snap.exists() ? (snap.data() as Car) : null;
-          setCar(next && !next.hidden ? next : null);
+          setCar(next && onKiosk(next) ? next : null);
         });
       }),
     [initial.id],

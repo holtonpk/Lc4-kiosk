@@ -32,7 +32,7 @@ export default function Screensaver() {
   }, []);
 
   return (
-    <div className="screen relative bg-black">
+    <div className="screen fx-home relative bg-black">
       {/* The whole screen is one target: tap anywhere, or press OK on the remote. */}
       <button
         type="button"
@@ -43,16 +43,16 @@ export default function Screensaver() {
       />
 
       {/* Subtle radial glow */}
-      <div className="absolute inset-0 bg-radial-[ellipse_60%_40%_at_50%_50%] from-zinc-800/30 to-transparent pointer-events-none" />
+      <div className="fx-home-glow absolute inset-0 bg-radial-[ellipse_60%_40%_at_50%_50%] from-zinc-800/30 to-transparent pointer-events-none" />
 
       {/* Top rule */}
       <div
-        className={`h-[2px] bg-[#5B9BD5] pointer-events-none transition-all duration-1000 ${visible ? "opacity-100" : "opacity-0"}`}
+        className={`fx-rule h-[2px] bg-[#5B9BD5] pointer-events-none transition-all duration-1000 ${visible ? "opacity-100" : "opacity-0"}`}
       />
 
       {/* Content */}
       <div
-        className={`flex flex-col items-center justify-center gap-s6 min-h-0 pointer-events-none transition-all duration-1000 ${
+        className={`fx-home-content flex flex-col items-center justify-center gap-s6 min-h-0 pointer-events-none transition-all duration-1000 ${
           visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
         }`}
       >
@@ -64,7 +64,7 @@ export default function Screensaver() {
 
         {/* Tagline */}
         {/* pl matches the tracking so the trailing letter-space doesn't pull it off-centre */}
-        <p className="font-inter text-lead tracking-[0.2em] pl-[0.2em] uppercase text-zinc-300 font-light text-center">
+        <p className="fx-tagline font-inter text-lead tracking-[0.2em] pl-[0.2em] uppercase text-zinc-300 font-light text-center">
           There is no substitute.
         </p>
       </div>
@@ -72,7 +72,7 @@ export default function Screensaver() {
       {/* Touch prompt + bottom rule — overlaid so the logo centres on the full screen */}
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-center pointer-events-none">
         <div
-          className={`flex flex-col items-center gap-s2 pt-s2 pb-s8 transition-all duration-1000 delay-500 ${
+          className={`fx-prompt flex flex-col items-center gap-s2 pt-s2 pb-s8 transition-all duration-1000 delay-500 ${
             visible ? "opacity-100" : "opacity-0"
           }`}
         >
@@ -82,7 +82,7 @@ export default function Screensaver() {
           </span>
         </div>
         <div
-          className={`self-stretch h-[2px] bg-[#5B9BD5] transition-all duration-1000 ${visible ? "opacity-100" : "opacity-0"}`}
+          className={`fx-rule self-stretch h-[2px] bg-[#5B9BD5] transition-all duration-1000 ${visible ? "opacity-100" : "opacity-0"}`}
         />
       </div>
     </div>

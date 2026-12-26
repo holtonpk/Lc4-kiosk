@@ -1,0 +1,815 @@
+/*
+ * Showroom polish — an optional layer over the classic kiosk look.
+ *
+ * Every rule is scoped to html[data-ui="polish"] (set in app/layout.tsx), and
+ * the fx-* class names it targets have no styles anywhere else. So with
+ * NEXT_PUBLIC_UI=classic — or with this file's import removed — the kiosk
+ * renders exactly as it did before.
+ *
+ * Kept cheap for the LG panel: no images, fonts or scripts; lighting is static
+ * gradients; motion only animates opacity / translate / scale, which the
+ * compositor handles without repainting. No blur or backdrop filters.
+ */
+
+[data-ui="polish"] {
+  --fx-ease: cubic-bezier(0.16, 1, 0.3, 1); /* long, confident settle */
+  --fx-hairline: rgba(255, 255, 255, 0.08);
+  --fx-redline: #d5001c;
+  /* Carbon fibre: a 2×2 twill weave. Each tow floats over two and under two,
+     stepping one across per row, which gives the diagonal rib. Drawn flat and
+     on whole pixels (8px per tow) so every strand is sharp, and kept only a
+     shade or two off black so it stays in the background. A tiny inline SVG
+     tile: nothing to download. Only used on the backdrop. */
+  --fx-carbon: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 4 4' shape-rendering='crispEdges'><rect width='4' height='4' fill='%23050506'/><rect x='0.0625' y='3.0625' width='.875' height='1.875' fill='%2318191c'/><rect x='0.25' y='3.0625' width='.5' height='1.875' fill='%23212327'/><rect x='0.1875' y='3.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='0.4375' y='3.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='0.6875' y='3.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='0.0625' y='-0.9375' width='.875' height='1.875' fill='%2318191c'/><rect x='0.25' y='-0.9375' width='.5' height='1.875' fill='%23212327'/><rect x='0.1875' y='-0.9375' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='0.4375' y='-0.9375' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='0.6875' y='-0.9375' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='1.0625' y='0.0625' width='.875' height='1.875' fill='%2318191c'/><rect x='1.25' y='0.0625' width='.5' height='1.875' fill='%23212327'/><rect x='1.1875' y='0.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='1.4375' y='0.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='1.6875' y='0.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='2.0625' y='1.0625' width='.875' height='1.875' fill='%2318191c'/><rect x='2.25' y='1.0625' width='.5' height='1.875' fill='%23212327'/><rect x='2.1875' y='1.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='2.4375' y='1.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='2.6875' y='1.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='3.0625' y='2.0625' width='.875' height='1.875' fill='%2318191c'/><rect x='3.25' y='2.0625' width='.5' height='1.875' fill='%23212327'/><rect x='3.1875' y='2.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='3.4375' y='2.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='3.6875' y='2.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.35'/><rect x='2.0625' y='0.0625' width='1.875' height='.875' fill='%230f1012'/><rect x='2.0625' y='0.25' width='1.875' height='.5' fill='%23141518'/><rect x='2.0625' y='0.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='2.0625' y='0.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='2.0625' y='0.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='3.0625' y='1.0625' width='1.875' height='.875' fill='%230f1012'/><rect x='3.0625' y='1.25' width='1.875' height='.5' fill='%23141518'/><rect x='3.0625' y='1.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='3.0625' y='1.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='3.0625' y='1.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='-0.9375' y='1.0625' width='1.875' height='.875' fill='%230f1012'/><rect x='-0.9375' y='1.25' width='1.875' height='.5' fill='%23141518'/><rect x='-0.9375' y='1.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='-0.9375' y='1.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='-0.9375' y='1.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='0.0625' y='2.0625' width='1.875' height='.875' fill='%230f1012'/><rect x='0.0625' y='2.25' width='1.875' height='.5' fill='%23141518'/><rect x='0.0625' y='2.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='0.0625' y='2.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='0.0625' y='2.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='1.0625' y='3.0625' width='1.875' height='.875' fill='%230f1012'/><rect x='1.0625' y='3.25' width='1.875' height='.5' fill='%23141518'/><rect x='1.0625' y='3.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='1.0625' y='3.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/><rect x='1.0625' y='3.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.35'/></svg>") 0 0 / 32px 32px;
+  --fx-wall: var(--fx-carbon), #0a0a0b;
+}
+
+/* ───────── Studio backdrop (garage + car page) ───────── */
+
+[data-ui="polish"] .fx-garage,
+[data-ui="polish"] .fx-car {
+  position: relative;
+  isolation: isolate;
+  background: var(--fx-wall);
+}
+/* The moving light bands slide in from off-screen. `hidden` still lets focus
+   scroll a box sideways to reach them; `clip` doesn't. */
+[data-ui="polish"] .fx-garage,
+[data-ui="polish"] .fx-card,
+[data-ui="polish"] .fx-hero,
+[data-ui="polish"] .fx-rule {
+  overflow: clip;
+}
+/* A dark wash over the carbon wall, thinnest where the key light hits it from
+   above, plus a faint floor bounce from below. */
+[data-ui="polish"] .fx-garage::before,
+[data-ui="polish"] .fx-car::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 80% 55% at 50% -10%, rgba(91, 155, 213, 0.11), transparent 70%),
+    radial-gradient(ellipse 60% 40% at 50% 112%, rgba(255, 255, 255, 0.045), transparent 70%),
+    /* the lacquer catching a soft streak of light */
+    linear-gradient(115deg, transparent 28%, rgba(255, 255, 255, 0.03) 44%, transparent 60%),
+    radial-gradient(ellipse 95% 85% at 50% 0%, rgba(5, 5, 6, 0.3), rgba(5, 5, 6, 0.86) 82%);
+}
+/* A faint pool of light drifting slowly across the room. Radial, so it has no
+   edge anywhere — it should be felt more than seen. */
+[data-ui="polish"] .fx-garage::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 70%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(255, 255, 255, 0.022),
+    rgba(255, 255, 255, 0.012) 35%,
+    rgba(255, 255, 255, 0.004) 60%,
+    transparent 75%
+  );
+  translate: -110% 0;
+  animation: fx-drift 48s linear infinite;
+  will-change: translate;
+}
+@keyframes fx-drift {
+  to {
+    translate: 255% 0;
+  }
+}
+
+/* ───────── Headers: a hairline that draws itself in ───────── */
+
+[data-ui="polish"] .fx-header,
+[data-ui="polish"] .fx-car-header {
+  position: relative;
+  border-bottom-color: transparent;
+}
+[data-ui="polish"] .fx-header::after,
+[data-ui="polish"] .fx-car-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.2) 18%,
+    rgba(91, 155, 213, 0.75) 50%,
+    rgba(255, 255, 255, 0.2) 82%,
+    transparent
+  );
+  transform-origin: center;
+  animation: fx-draw 1600ms var(--fx-ease) 200ms both;
+}
+@keyframes fx-draw {
+  from {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+
+[data-ui="polish"] .fx-tab {
+  transition-duration: 400ms;
+}
+
+/* ───────── Garage cards ───────── */
+
+[data-ui="polish"] .fx-card {
+  background: linear-gradient(180deg, #17171b 0%, #0a0a0c 100%);
+  border-color: var(--fx-hairline);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 48px -28px rgba(0, 0, 0, 0.95);
+  animation-name: fx-rise;
+  animation-duration: 1200ms;
+  animation-timing-function: var(--fx-ease);
+}
+@keyframes fx-rise {
+  from {
+    opacity: 0;
+    translate: 0 28px;
+    scale: 0.985;
+  }
+}
+
+/* A tap that can't be missed: the card lights up blue the instant it's
+   touched, and the glow lingers as the finger lifts. */
+[data-ui="polish"] .fx-card {
+  transition:
+    transform 150ms,
+    filter 150ms,
+    border-color 700ms,
+    box-shadow 700ms;
+}
+[data-ui="polish"] .fx-card:active {
+  border-color: #5b9bd5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 0 0 2px #5b9bd5,
+    0 0 44px -6px rgba(91, 155, 213, 0.75);
+  transition-duration: 0s;
+}
+/* …unless the press turned into a swipe between pages. */
+[data-ui="polish"] [data-dragging] .fx-card:active {
+  border-color: var(--fx-hairline);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 48px -28px rgba(0, 0, 0, 0.95);
+}
+
+/* The stage each car sits on: a plain black studio. The only light is a
+   soft pool on the floor under the car, which also carries its reflection. */
+[data-ui="polish"] .fx-stage {
+  background:
+    radial-gradient(ellipse 44% 16% at 50% calc(90% - var(--glass-lap, 0px) * 0.9), rgba(215, 228, 245, 0.11), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 100%, rgba(255, 255, 255, 0.035), transparent 70%),
+    transparent;
+  animation-delay: inherit; /* passes the card's stagger down to the car */
+}
+/* The classic grey floor gradient isn't used in here. */
+[data-ui="polish"] .fx-stage > div:first-child {
+  display: none;
+}
+[data-ui="polish"] .fx-thumb::before,
+[data-ui="polish"] .fx-hero::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 9%;
+  height: 16%;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.13), transparent 70%);
+}
+
+/* Touching a card brings its spotlight up. */
+[data-ui="polish"] .fx-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 95% at 50% -8%, rgba(143, 193, 238, 0.22), transparent 72%);
+  opacity: 0;
+  transition: opacity 700ms;
+}
+[data-ui="polish"] .fx-card:active .fx-stage::after {
+  opacity: 1;
+  transition-duration: 0s;
+}
+[data-ui="polish"] [data-dragging] .fx-card:active .fx-stage::after {
+  opacity: 0;
+}
+
+/* --car-h: how tall the photo sits on the stage (photos are all 2:1). */
+[data-ui="polish"] .fx-stage {
+  container-type: size;
+  /* the photo stops short of the bottom by --glass-lap, where the glass name
+     plate overlaps the stage (see "Glass name plate" below) */
+  --car-h: min(100cqh - var(--spacing-s3) - var(--glass-lap), (100cqw - var(--spacing-s3) * 2) * 0.5);
+  --car-cy: calc(50% + var(--spacing-s3) * 0.5 - var(--glass-lap) * 0.5);
+  --mirror: 0.2;
+}
+
+/* Each car glides onto its stage a beat after the card arrives. */
+[data-ui="polish"] .fx-card img,
+[data-ui="polish"] .fx-thumb img {
+  animation: fx-glide 1500ms var(--fx-ease) both;
+  animation-delay: inherit;
+}
+@keyframes fx-glide {
+  from {
+    opacity: 0;
+    translate: 7cqw 0;
+  }
+}
+
+/* Light passing over the bodywork, one card after another. */
+[data-ui="polish"] .fx-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.012) 35%,
+    rgba(255, 255, 255, 0.03) 50%,
+    rgba(255, 255, 255, 0.012) 65%,
+    transparent 85%
+  );
+  translate: -100% 0;
+  animation: fx-sheen 18s ease-in-out infinite;
+}
+[data-ui="polish"] .fx-card:nth-child(1)::after { animation-delay: 2.0s; }
+[data-ui="polish"] .fx-card:nth-child(2)::after { animation-delay: 2.3s; }
+[data-ui="polish"] .fx-card:nth-child(3)::after { animation-delay: 2.6s; }
+[data-ui="polish"] .fx-card:nth-child(4)::after { animation-delay: 2.9s; }
+[data-ui="polish"] .fx-card:nth-child(5)::after { animation-delay: 3.2s; }
+[data-ui="polish"] .fx-card:nth-child(6)::after { animation-delay: 3.5s; }
+@keyframes fx-sheen {
+  0% {
+    translate: -100% 0;
+  }
+  28%,
+  100% {
+    translate: 100% 0;
+  }
+}
+
+/* ───────── Former Residents timeline ───────── */
+
+[data-ui="polish"] .timeline-row.rise-in {
+  animation-name: fx-rise-row;
+  animation-duration: 1100ms;
+  animation-timing-function: var(--fx-ease);
+}
+@keyframes fx-rise-row {
+  from {
+    opacity: 0;
+    translate: 0 20px;
+  }
+}
+[data-ui="polish"] .fx-thumb {
+  animation-delay: inherit;
+  container-type: size;
+  --car-h: min(100cqh, 50cqw);
+}
+[data-ui="polish"] .timeline-rail {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.14));
+}
+[data-ui="polish"] .timeline-rail::after {
+  box-shadow: 0 0 0 5px rgba(91, 155, 213, 0.14);
+}
+
+/* ───────── Home screen ───────── */
+
+/* A carbon wall, dark at the edges and lit where the logo hangs. */
+[data-ui="polish"] .fx-home {
+  isolation: isolate;
+  background: var(--fx-wall);
+}
+[data-ui="polish"] .fx-home::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 72% 62% at 50% 50%, rgba(0, 0, 0, 0.3), #000 84%);
+}
+
+/* The glow behind the logo breathes, slowly. */
+[data-ui="polish"] .fx-home-glow {
+  background: radial-gradient(
+    ellipse 60% 42% at 50% 50%,
+    rgba(91, 155, 213, 0.16),
+    rgba(63, 63, 70, 0.16) 45%,
+    transparent 72%
+  );
+  animation: fx-breathe 9s ease-in-out infinite alternate;
+  will-change: opacity, scale;
+}
+@keyframes fx-breathe {
+  from {
+    opacity: 0.55;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    scale: 1.06;
+  }
+}
+
+/* The blue rules fade out at the ends and catch a glint now and then. */
+[data-ui="polish"] .fx-rule {
+  position: relative;
+  background: linear-gradient(90deg, transparent, #5b9bd5 22%, #5b9bd5 78%, transparent);
+}
+[data-ui="polish"] .fx-rule::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 24%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  translate: -120% 0;
+  animation: fx-glint 14s ease-in-out 2s infinite;
+}
+@keyframes fx-glint {
+  0% {
+    translate: -120% 0;
+  }
+  40%,
+  100% {
+    translate: 520% 0;
+  }
+}
+
+[data-ui="polish"] .fx-home-content svg {
+  animation: fx-logo 2400ms var(--fx-ease) both;
+}
+@keyframes fx-logo {
+  from {
+    opacity: 0;
+    scale: 1.07;
+  }
+}
+/* The tagline's letters settle into place. */
+[data-ui="polish"] .fx-tagline {
+  animation: fx-settle 2400ms var(--fx-ease) 500ms both;
+}
+@keyframes fx-settle {
+  from {
+    opacity: 0;
+    letter-spacing: 0.5em;
+    padding-left: 0.5em;
+  }
+}
+[data-ui="polish"] .fx-prompt span {
+  animation: fx-pulse 3.6s ease-in-out infinite alternate;
+}
+@keyframes fx-pulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ───────── Car page ───────── */
+
+/*
+ * The showroom. No black box: the carbon wall runs straight on behind the car.
+ * A spotlight falls from the ceiling, the floor is a dark gloss that catches it
+ * under the wheels, and the car is mirrored faintly in that floor. The edge
+ * between the car and its specs is a hairline that fades out at both ends, so
+ * the two halves read as one room.
+ */
+[data-ui="polish"] .fx-hero {
+  container-type: size;
+  border-color: transparent;
+  /* No panel of its own: the car stands in the same black room as its
+     specs. Only the spotlight remains, and it fades out before the edges. */
+  background:
+    /* the same faint wash of LC4 blue as the garage cards, from the top centre */
+    radial-gradient(ellipse 62% 52% at 50% 0%, rgba(91, 155, 213, 0.13), transparent 72%),
+    radial-gradient(ellipse 46% 62% at 50% -6%, rgba(255, 255, 255, 0.07), transparent 72%);
+}
+/* The classic panel's grey glow and the line between the halves are gone. */
+[data-ui="polish"] .fx-hero > div:first-child {
+  display: none;
+}
+/* The model number standing behind the car, big and squared-off, with the
+   roofline cutting across it. Our own lettering, in the spirit of the badge. */
+[data-ui="polish"] .fx-model-mark {
+  display: block;
+  position: absolute;
+  left: 5%;
+  width: 90%;
+  bottom: calc(50% + var(--car-h) * 0.17);
+  height: calc(var(--car-h) * 0.62);
+  pointer-events: none;
+  animation: fx-mark 2200ms var(--fx-ease) 250ms both;
+}
+@keyframes fx-mark {
+  from {
+    opacity: 0;
+    translate: 0 8%;
+  }
+}
+
+/* Supplied badge artwork (lib/modelArt.ts) is used as a stencil, so it takes
+   the same soft white fade whatever colour the file is. */
+[data-ui="polish"] div.fx-model-mark {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  /* Hung from the top, so a wide, shallow signature (Cayenne) sits clear above
+     the roof while a tall one (911) still drops in behind it. */
+  bottom: calc(50% + var(--car-h) * 0.23);
+  -webkit-mask: var(--art) center top / contain no-repeat;
+  mask: var(--art) center top / contain no-repeat;
+}
+
+/* Light pooling on the floor under the car. */
+[data-ui="polish"] .fx-hero::before {
+  left: 4%;
+  right: 4%;
+  top: calc(50% + var(--car-h) * 0.1);
+  bottom: auto;
+  height: calc(var(--car-h) * 0.42);
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 45%, transparent 70%);
+}
+/* --car-h: how tall the photo sits in the panel (they share one 2:1 shape),
+   so the floor and the mirror image land exactly at the wheels. */
+[data-ui="polish"] .fx-hero {
+  --car-pad: calc(var(--spacing-s6) * 2);
+  --car-h: min(100cqh - var(--car-pad), (100cqw - var(--car-pad)) * 0.5);
+  --mirror: 0.3;
+}
+/* The car arrives from the side and eases to a stop. */
+[data-ui="polish"] .fx-hero img {
+  animation: fx-arrive 1800ms var(--fx-ease) 150ms both;
+}
+@keyframes fx-arrive {
+  from {
+    opacity: 0;
+    translate: -9cqw 0;
+    scale: 0.96;
+  }
+}
+/* Studio light sweeping over it every so often. */
+[data-ui="polish"] .fx-hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 15%,
+    rgba(255, 255, 255, 0.01) 35%,
+    rgba(255, 255, 255, 0.026) 50%,
+    rgba(255, 255, 255, 0.01) 65%,
+    transparent 85%
+  );
+  translate: -100% 0;
+  animation: fx-sheen 20s ease-in-out 3s infinite;
+}
+
+/* Brushed-metal lettering for the model name and the headline figures. */
+[data-ui="polish"] .fx-car h2,
+[data-ui="polish"] .fx-stats .text-headline {
+  background: linear-gradient(180deg, #ffffff 30%, #a1a1aa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Each figure sits over a rev-counter bar that sweeps up to its redline as
+   the page opens. */
+[data-ui="polish"] .fx-stats {
+  border-color: transparent;
+  background: none;
+}
+/* No box and no dividers: three figures standing on their own, each rolling
+   up into place a beat after the last while its number counts. */
+[data-ui="polish"] .fx-stats > * {
+  position: relative;
+  align-items: flex-start;
+  border-color: transparent;
+  animation: fx-roll 1100ms var(--fx-ease) 600ms both;
+}
+[data-ui="polish"] .fx-stats > *:nth-child(2) { animation-delay: 760ms; }
+[data-ui="polish"] .fx-stats > *:nth-child(3) { animation-delay: 920ms; }
+@keyframes fx-roll {
+  from {
+    opacity: 0;
+    translate: 0 45%;
+  }
+}
+[data-ui="polish"] .fx-stats .text-headline {
+  font-size: calc(var(--text-headline) * 1.25);
+}
+[data-ui="polish"] .fx-stats .text-caption {
+  color: #b4b4bd;
+  letter-spacing: 0.16em;
+}
+/* The bar is a rev counter measured against the garage: full scale is the
+   best figure of any car he owns (most power, highest top speed, quickest
+   0–60), and --fill is this car's share of it. Only a car at the top of the
+   garage reaches the red. */
+[data-ui="polish"] .fx-stats > *::before,
+[data-ui="polish"] .fx-stats > *::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 22%;
+  bottom: calc(var(--spacing-s1) * 0.75);
+  height: 6px;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 8px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 8px);
+}
+[data-ui="polish"] .fx-stats > *::before {
+  background: rgba(255, 255, 255, 0.14);
+}
+[data-ui="polish"] .fx-stats > *::after {
+  background: linear-gradient(90deg, rgba(91, 155, 213, 0.45), #5b9bd5 88%, var(--fx-redline) 88%);
+  clip-path: inset(0 calc(100% - var(--fill, 1) * 100%) 0 0);
+  animation: fx-rev 1900ms cubic-bezier(0.3, 0, 0.1, 1) 900ms both;
+}
+[data-ui="polish"] .fx-stats > * {
+  padding-bottom: calc(var(--spacing-s2) + 6px);
+}
+[data-ui="polish"] .fx-stats > *:nth-child(2)::after { animation-delay: 1050ms; }
+[data-ui="polish"] .fx-stats > *:nth-child(3)::after { animation-delay: 1200ms; }
+@keyframes fx-rev {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+
+[data-ui="polish"] .fx-pilltab {
+  transition-duration: 350ms;
+}
+[data-ui="polish"] .fx-pilltab[aria-selected="true"] {
+  background: linear-gradient(180deg, #ffffff, #d4d4d8);
+  box-shadow: 0 10px 28px -12px rgba(255, 255, 255, 0.45);
+}
+[data-ui="polish"] .fx-pilltab[aria-selected="false"] {
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px var(--fx-hairline);
+}
+
+/*
+ * Specs, built to be read from across the garage: a spec sheet rather than a
+ * bulleted list. Each line is a row — what it is on the left, the figure on
+ * the right in large white type — with a rule under every row to carry the
+ * eye across. Section titles are bigger and brighter, and nothing relies on
+ * dim grey or wide letter-spacing.
+ */
+[data-ui="polish"] .fx-tagline-car {
+  color: #d4d4d8;
+}
+[data-ui="polish"] .fx-spec-head {
+  margin-bottom: 0;
+  padding-bottom: var(--spacing-s1);
+  border-bottom: 2px solid rgba(91, 155, 213, 0.7);
+  color: #8fc1ee;
+  font-size: var(--text-body);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+}
+[data-ui="polish"] .fx-spec-list {
+  gap: 0;
+}
+/* Tighter gaps between sections leave the room for larger type. */
+[data-ui="polish"] .fx-panel .break-inside-avoid {
+  padding-bottom: var(--spacing-s3);
+}
+[data-ui="polish"] .fx-spec {
+  padding: calc(var(--spacing-s1) * 0.7) 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+[data-ui="polish"] .fx-spec-dot {
+  display: none;
+}
+/* Label column, then the value (the bare text after the label). */
+[data-ui="polish"] .fx-spec-text {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  column-gap: var(--spacing-s2);
+  align-items: baseline;
+  color: #ffffff;
+  font-size: calc(var(--text-body) * 1.08 * var(--fit, 1));
+  font-weight: 500;
+  line-height: 1.25;
+}
+[data-ui="polish"] .fx-spec-label {
+  color: #b4b4bd;
+  font-weight: 400;
+}
+[data-ui="polish"] .fx-pilltab[aria-selected="false"] {
+  color: #d4d4d8;
+}
+
+/* Switching Specs / Photos / Videos eases the new panel in. */
+[data-ui="polish"] .fx-panel > * {
+  animation: fx-panel 700ms var(--fx-ease) both;
+}
+@keyframes fx-panel {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+[data-ui="polish"] .fx-tile {
+  box-shadow: inset 0 0 0 1px var(--fx-hairline);
+  animation: fx-rise-row 900ms var(--fx-ease) both;
+}
+[data-ui="polish"] .fx-tile:nth-child(2) { animation-delay: 60ms; }
+[data-ui="polish"] .fx-tile:nth-child(3) { animation-delay: 120ms; }
+[data-ui="polish"] .fx-tile:nth-child(4) { animation-delay: 180ms; }
+[data-ui="polish"] .fx-tile:nth-child(5) { animation-delay: 240ms; }
+[data-ui="polish"] .fx-tile:nth-child(6) { animation-delay: 300ms; }
+[data-ui="polish"] .fx-tile:nth-child(n + 7) { animation-delay: 360ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ui="polish"] *,
+  [data-ui="polish"] *::before,
+  [data-ui="polish"] *::after {
+    animation: none !important;
+  }
+}
+
+/*
+ * Backdrop options, for trying out. The wall behind every screen comes from
+ * --fx-wall; <html data-bg="…"> picks which one. The kiosk uses plain black;
+ * NEXT_PUBLIC_BG (carbon, carbon-soft, logos, tracks) switches to another. All are inline SVG: nothing to download.
+ */
+/* Carbon, turned right down: only just there. */
+[data-ui="polish"][data-bg="carbon-soft"] {
+  --fx-wall: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 4 4' shape-rendering='crispEdges'><rect width='4' height='4' fill='%23050506'/><rect x='0.0625' y='3.0625' width='.875' height='1.875' fill='%230b0b0d'/><rect x='0.25' y='3.0625' width='.5' height='1.875' fill='%230e0e10'/><rect x='0.1875' y='3.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='0.4375' y='3.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='0.6875' y='3.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='0.0625' y='-0.9375' width='.875' height='1.875' fill='%230b0b0d'/><rect x='0.25' y='-0.9375' width='.5' height='1.875' fill='%230e0e10'/><rect x='0.1875' y='-0.9375' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='0.4375' y='-0.9375' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='0.6875' y='-0.9375' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='1.0625' y='0.0625' width='.875' height='1.875' fill='%230b0b0d'/><rect x='1.25' y='0.0625' width='.5' height='1.875' fill='%230e0e10'/><rect x='1.1875' y='0.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='1.4375' y='0.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='1.6875' y='0.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='2.0625' y='1.0625' width='.875' height='1.875' fill='%230b0b0d'/><rect x='2.25' y='1.0625' width='.5' height='1.875' fill='%230e0e10'/><rect x='2.1875' y='1.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='2.4375' y='1.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='2.6875' y='1.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='3.0625' y='2.0625' width='.875' height='1.875' fill='%230b0b0d'/><rect x='3.25' y='2.0625' width='.5' height='1.875' fill='%230e0e10'/><rect x='3.1875' y='2.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='3.4375' y='2.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='3.6875' y='2.0625' width='.0625' height='1.875' fill='%23000' fill-opacity='.2'/><rect x='2.0625' y='0.0625' width='1.875' height='.875' fill='%23080809'/><rect x='2.0625' y='0.25' width='1.875' height='.5' fill='%230a0a0b'/><rect x='2.0625' y='0.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='2.0625' y='0.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='2.0625' y='0.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='3.0625' y='1.0625' width='1.875' height='.875' fill='%23080809'/><rect x='3.0625' y='1.25' width='1.875' height='.5' fill='%230a0a0b'/><rect x='3.0625' y='1.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='3.0625' y='1.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='3.0625' y='1.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='-0.9375' y='1.0625' width='1.875' height='.875' fill='%23080809'/><rect x='-0.9375' y='1.25' width='1.875' height='.5' fill='%230a0a0b'/><rect x='-0.9375' y='1.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='-0.9375' y='1.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='-0.9375' y='1.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='0.0625' y='2.0625' width='1.875' height='.875' fill='%23080809'/><rect x='0.0625' y='2.25' width='1.875' height='.5' fill='%230a0a0b'/><rect x='0.0625' y='2.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='0.0625' y='2.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='0.0625' y='2.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='1.0625' y='3.0625' width='1.875' height='.875' fill='%23080809'/><rect x='1.0625' y='3.25' width='1.875' height='.5' fill='%230a0a0b'/><rect x='1.0625' y='3.1875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='1.0625' y='3.4375' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/><rect x='1.0625' y='3.6875' width='1.875' height='.0625' fill='%23000' fill-opacity='.2'/></svg>") 0 0 / 32px 32px, #070708;
+}
+/* A dense staggered grid of small marques, a hair off black: you only find
+   them when you look closely. Uses the LC4 mark until
+   the Porsche crest artwork is supplied. */
+[data-ui="polish"][data-bg="logos"] {
+  --fx-wall: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='104' viewBox='0 0 160 104'><g fill='%23131318'><g transform='translate(8 10) scale(.075)'><path d='M115.86,334.16c-6.73,0-10.09-3.29-10.09-9.86v-31.01c0-6.57,3.36-9.86,10.09-9.86h83.6v10.43h-79.02c-2.52,0-3.78,1.26-3.78,3.77v22.32c0,2.51,1.26,3.77,3.78,3.77h79.02v10.44h-83.6Z'/><path d='M216.02,283.44h10.89v36.52c0,2.51,1.26,3.77,3.78,3.77h64.35c2.52,0,3.78-1.26,3.78-3.77v-36.52h10.89v40.87c0,6.57-3.36,9.86-10.1,9.86h-73.5c-6.73,0-10.09-3.29-10.09-9.86v-40.87Z'/><path d='M409.06,313.44h-71.9v20.72h-10.89v-40.87c0-6.57,3.36-9.86,10.09-9.86h73.5c6.73,0,10.1,3.28,10.1,9.86v40.87h-10.89v-20.72ZM409.06,303v-5.36c0-2.51-1.26-3.77-3.78-3.77h-64.35c-2.52,0-3.78,1.26-3.78,3.77v5.36h71.9Z'/><path d='M475.01,334.16v-40.29h-41.4v-10.43h93.69v10.43h-41.4v40.29h-10.89Z'/><path d='M551.85,334.16h-10.89v-50.72h83.6c6.73,0,10.09,3.28,10.09,9.86v10.29c0,6.57-3.36,9.85-10.09,9.85h-.07l10.17,20.72h-11.91l-10.17-20.72h-60.72v20.72ZM619.98,303c2.52,0,3.78-1.26,3.78-3.77v-1.59c0-2.51-1.26-3.77-3.78-3.77h-68.13v9.13h68.13Z'/><path d='M744.9,324.31c0,6.57-3.36,9.86-10.09,9.86h-73.5c-6.73,0-10.1-3.29-10.1-9.86v-31.01c0-6.57,3.36-9.86,10.1-9.86h73.5c6.73,0,10.09,3.28,10.09,9.86v31.01ZM734.01,297.64c0-2.51-1.26-3.77-3.78-3.77h-64.35c-2.52,0-3.78,1.26-3.78,3.77v22.32c0,2.51,1.26,3.77,3.78,3.77h64.35c2.52,0,3.78-1.26,3.78-3.77v-22.32Z'/><path d='M302.07,187.22H105.76v-107.38h23.06v85.29h173.24v22.09Z'/><path d='M346.5,187.22c-14.25,0-21.37-6.95-21.37-20.86v-65.65c0-13.91,7.12-20.86,21.37-20.86h176.98v22.09h-167.29c-5.33,0-8,2.66-8,7.98v47.25c0,5.32,2.67,7.98,8,7.98h167.29v22.09h-176.98Z'/><path d='M744.9,187.22h-23.06v-43.87h-175.29v-63.51h23.06v41.42h152.22v-41.42h23.06v107.38Z'/><rect x='105.76' y='233.34' width='639.14' height='3.96'/></g><g transform='translate(88 62) scale(.075)'><path d='M115.86,334.16c-6.73,0-10.09-3.29-10.09-9.86v-31.01c0-6.57,3.36-9.86,10.09-9.86h83.6v10.43h-79.02c-2.52,0-3.78,1.26-3.78,3.77v22.32c0,2.51,1.26,3.77,3.78,3.77h79.02v10.44h-83.6Z'/><path d='M216.02,283.44h10.89v36.52c0,2.51,1.26,3.77,3.78,3.77h64.35c2.52,0,3.78-1.26,3.78-3.77v-36.52h10.89v40.87c0,6.57-3.36,9.86-10.1,9.86h-73.5c-6.73,0-10.09-3.29-10.09-9.86v-40.87Z'/><path d='M409.06,313.44h-71.9v20.72h-10.89v-40.87c0-6.57,3.36-9.86,10.09-9.86h73.5c6.73,0,10.1,3.28,10.1,9.86v40.87h-10.89v-20.72ZM409.06,303v-5.36c0-2.51-1.26-3.77-3.78-3.77h-64.35c-2.52,0-3.78,1.26-3.78,3.77v5.36h71.9Z'/><path d='M475.01,334.16v-40.29h-41.4v-10.43h93.69v10.43h-41.4v40.29h-10.89Z'/><path d='M551.85,334.16h-10.89v-50.72h83.6c6.73,0,10.09,3.28,10.09,9.86v10.29c0,6.57-3.36,9.85-10.09,9.85h-.07l10.17,20.72h-11.91l-10.17-20.72h-60.72v20.72ZM619.98,303c2.52,0,3.78-1.26,3.78-3.77v-1.59c0-2.51-1.26-3.77-3.78-3.77h-68.13v9.13h68.13Z'/><path d='M744.9,324.31c0,6.57-3.36,9.86-10.09,9.86h-73.5c-6.73,0-10.1-3.29-10.1-9.86v-31.01c0-6.57,3.36-9.86,10.1-9.86h73.5c6.73,0,10.09,3.28,10.09,9.86v31.01ZM734.01,297.64c0-2.51-1.26-3.77-3.78-3.77h-64.35c-2.52,0-3.78,1.26-3.78,3.77v22.32c0,2.51,1.26,3.77,3.78,3.77h64.35c2.52,0,3.78-1.26,3.78-3.77v-22.32Z'/><path d='M302.07,187.22H105.76v-107.38h23.06v85.29h173.24v22.09Z'/><path d='M346.5,187.22c-14.25,0-21.37-6.95-21.37-20.86v-65.65c0-13.91,7.12-20.86,21.37-20.86h176.98v22.09h-167.29c-5.33,0-8,2.66-8,7.98v47.25c0,5.32,2.67,7.98,8,7.98h167.29v22.09h-176.98Z'/><path d='M744.9,187.22h-23.06v-43.87h-175.29v-63.51h23.06v41.42h152.22v-41.42h23.06v107.38Z'/><rect x='105.76' y='233.34' width='639.14' height='3.96'/></g></g></svg>") 0 0 / 160px 104px, #060607;
+}
+/* A pair of tyre tracks sweeping across the floor. */
+[data-ui="polish"][data-bg="tracks"] {
+  --fx-wall: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='xMidYMid slice'><rect width='1920' height='1080' fill='%23060607'/><g transform='translate(0 0)' fill='none'><path d='M-120 930C520 900 1120 640 2040 110' stroke='%23111114' stroke-width='78' stroke-dasharray='15 9'/><path d='M-120 930C520 900 1120 640 2040 110' stroke='%23060607' stroke-width='52'/><path d='M-120 930C520 900 1120 640 2040 110' stroke='%230f0f12' stroke-width='44' stroke-dasharray='20 7' stroke-dashoffset='9'/><path d='M-120 930C520 900 1120 640 2040 110' stroke='%23060607' stroke-width='7'/></g><g transform='translate(95 215)' fill='none'><path d='M-120 930C520 900 1120 640 2040 110' stroke='%23111114' stroke-width='78' stroke-dasharray='15 9'/><path d='M-120 930C520 900 1120 640 2040 110' stroke='%23060607' stroke-width='52'/><path d='M-120 930C520 900 1120 640 2040 110' stroke='%230f0f12' stroke-width='44' stroke-dasharray='20 7' stroke-dashoffset='9'/><path d='M-120 930C520 900 1120 640 2040 110' stroke='%23060607' stroke-width='7'/></g></svg>") center / cover no-repeat, #060607;
+}
+[data-ui="polish"][data-bg="black"] {
+  --fx-wall: #060607;
+}
+
+/* ───────── Floor reflections (components/CarMirror.tsx) ───────── */
+
+/*
+ * The photo again, flipped and laid along the ground in two pieces that meet
+ * at the near front tyre (--mx across, --my down), each sheared to its own
+ * side of the car (--mside towards the rear, --mnose towards the far corner).
+ * The box is exactly the photo's own 2:1 rectangle, and it rides the same
+ * entrance animation as the car, so the two arrive as one.
+ */
+[data-ui="polish"] .fx-mirror {
+  display: block;
+  position: absolute;
+  left: calc(50% - var(--car-h));
+  top: calc(var(--car-cy, 50%) - var(--car-h) * 0.5);
+  width: calc(var(--car-h) * 2);
+  height: var(--car-h);
+  pointer-events: none;
+  opacity: var(--mirror, 0.34);
+  animation: fx-glide 1500ms var(--fx-ease) both;
+  animation-delay: inherit;
+}
+[data-ui="polish"] .fx-hero .fx-mirror {
+  animation: fx-arrive 1800ms var(--fx-ease) 150ms both;
+}
+/* Pressing a card nudges the car forward; its reflection goes with it. */
+[data-ui="polish"] .fx-card .fx-mirror {
+  transition: scale 500ms;
+}
+[data-ui="polish"] .fx-card:active .fx-mirror {
+  scale: 1.05;
+}
+[data-ui="polish"] .fx-mirror img {
+  animation: none;
+  padding: 0;
+  scale: none;
+  transform-origin: var(--mx) var(--my);
+  /* brightest where the tyres meet the floor, gone within half a car height;
+     nothing below the tyres (the photo's own shadow) is mirrored */
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent calc(var(--my) - 46%),
+    rgba(0, 0, 0, 0.35) calc(var(--my) - 21%),
+    #000 var(--my),
+    transparent var(--my)
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent calc(var(--my) - 46%),
+    rgba(0, 0, 0, 0.35) calc(var(--my) - 21%),
+    #000 var(--my),
+    transparent var(--my)
+  );
+}
+[data-ui="polish"] .fx-mirror-side {
+  clip-path: inset(0 0 0 var(--mx));
+  transform: skewY(calc(var(--mside) * -1)) scaleY(-1);
+}
+[data-ui="polish"] .fx-mirror-front {
+  clip-path: inset(0 calc(100% - var(--mx)) 0 0);
+  transform: skewY(var(--mnose)) scaleY(-1);
+}
+
+/* ───────── Former Residents: horizontal timeline ───────── */
+
+/* The strip makes its own entrance (it travels the rail), so the cars
+   don't also glide in one by one. */
+[data-ui="polish"] .strip .fx-thumb img,
+[data-ui="polish"] .strip .fx-mirror {
+  animation: none;
+}
+[data-ui="polish"] .strip-rail {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.16));
+}
+[data-ui="polish"] .strip-rail::after {
+  transition: box-shadow 500ms;
+}
+[data-ui="polish"] .strip-stop[data-active] .strip-rail::after {
+  box-shadow: 0 0 0 6px rgba(91, 155, 213, 0.18), 0 0 24px 4px rgba(91, 155, 213, 0.45);
+}
+
+/* ───────── Garage card name area ───────── */
+
+/*
+ * Seamless: no panel. The card is one black studio and the year and name sit
+ * on the floor in front of the car. The name block (.fx-glass is just its
+ * hook) is laid over the bottom of the stage; --glass-lap is its height, which
+ * the photo, its reflection and the floor light all make room for.
+ */
+[data-ui="polish"] .fx-card {
+  /* About half the name block's height: the car is given the rest, so its
+     tyres and reflection run down behind the year and name. */
+  --glass-lap: calc((var(--text-title) * 1.5 + var(--text-caption) * 1.5 + var(--spacing-s2) + var(--spacing-s3)) * 0.62);
+  /* black, with a faint wash of LC4 blue falling from the top centre, the
+     same light as the top of the page */
+  background:
+    radial-gradient(ellipse 75% 55% at 50% 0%, rgba(91, 155, 213, 0.11), transparent 72%),
+    #040405;
+}
+[data-ui="polish"] .fx-stage > img {
+  padding-bottom: var(--glass-lap);
+}
+[data-ui="polish"] .fx-glass {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  /* a soft shade so the text stays crisp over the car's reflection */
+  background: linear-gradient(180deg, transparent, rgba(4, 4, 5, 0.6) 45%, rgba(4, 4, 5, 0.82));
+}
+[data-ui="polish"] .fx-glass p {
+  color: #a9a9b4;
+}
+
+/* ───────── Slider arrows ───────── */
+
+/* Just the chevron at rest (the touch area is unchanged). The circle shows
+   the instant the arrow is pressed and fades away as the finger lifts. */
+[data-ui="polish"] .fx-arrow {
+  color: var(--blue);
+  border-color: transparent;
+  background-color: transparent;
+  transition:
+    border-color 500ms,
+    background-color 500ms;
+}
+[data-ui="polish"] .fx-arrow:active:not(:disabled) {
+  border-color: rgba(91, 155, 213, 0.7);
+  background-color: rgba(91, 155, 213, 0.1);
+  transition-duration: 0s;
+}
+/* The current page mark is LC4 blue as well. */
+[data-ui="polish"] .fx-dot[data-active] {
+  background-color: var(--blue);
+}
+
+/* The tagline lives on the home screen only; the garage and Former Residents
+   footers go without it. (It is still there in the classic look.) */
+[data-ui="polish"] .fx-footline {
+  display: none;
+}
