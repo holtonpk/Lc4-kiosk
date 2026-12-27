@@ -2,9 +2,10 @@
 import {useState, useEffect, useLayoutEffect, useRef} from "react";
 import {useRouter} from "next/navigation";
 import Logo from "@/components/Logo";
+import {arrive, leaveFor} from "@/lib/flight";
 import type {Car} from "@/lib/cars";
 import {useLiveCars} from "@/lib/useLiveCars";
-import {byYearBought, inGarage, isFormer, RETURN_TO_FORMER} from "@/lib/carFilters";
+import {byYearBought, inGarage, isFormer, RETURN_TO_FORMER, SWIPE_PROMPT_SEEN} from "@/lib/carFilters";
 import {useSwipePager} from "@/lib/useSwipePager";
 import Image from "next/image";
 import CarMirror from "@/components/CarMirror";
@@ -70,12 +71,12 @@ const TIMELINE_ROWS = 6;
 function SwipeHint() {
   return (
     <svg
-      className="h-[clamp(72px,10vmin,128px)] w-auto overflow-visible"
+      className="h-[clamp(60px,8.4vmin,108px)] w-auto overflow-visible"
       viewBox="-8 -2 40 28"
       fill="none"
       aria-hidden
       // The hint's line weight follows --text-caption; at this size it needs a heavier line.
-      style={{"--text-caption": "clamp(22px, 3vmin, 34px)"} as React.CSSProperties}
+      style={{"--text-caption": "clamp(19px, 2.6vmin, 29px)"} as React.CSSProperties}
     >
       <path className="swipe-line" d="M0 3.5h17" stroke="#5B9BD5" strokeOpacity="0.4" strokeLinecap="round" />
       {/* The whole hand turns a little about the wrist, so it is the fingertip that travels. */}
@@ -115,13 +116,22 @@ function FormerStrip({cars, startId}: {cars: Car[]; startId?: string | null}) {
   // rail; swiping goes back through the years.
   const [active, setActive] = useState(start);
   // The "swipe to explore" prompt: up for a few seconds, or until they touch anything.
-  const [prompted, setPrompted] = useState(found >= 0);
+  // It shows once per session (a session starts at the home screen), not
+  // every time Former Residents is opened.
+  const [prompted, setPrompted] = useState(
+    () => found >= 0 || (typeof window !== "undefined" && sessionStorage.getItem(SWIPE_PROMPT_SEEN) !== null),
+  );
   useEffect(() => {
+    sessionStorage.setItem(SWIPE_PROMPT_SEEN, "1");
     const t = setTimeout(() => setPrompted(true), SWIPE_PROMPT_MS);
     return () => clearTimeout(t);
   }, []);
 
-  const stopWidth = () => (strip.current?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
+  // One stop's exact width. It is a share of the screen (38vw), so rarely a
+  // whole number of pixels: offsetWidth would round it, and a scroll aimed at
+  // the rounded figure lands a few pixels off the car, which the snap then
+  // visibly corrects.
+  const stopWidth = () => strip.current?.firstElementChild?.getBoundingClientRect().width ?? 0;
 
   // How close each car is to the middle of the strip, 1 (dead centre) to 0 (a
   // whole stop away or more). The CSS sizes and brightens each car from this,
@@ -185,8 +195,16 @@ function FormerStrip({cars, startId}: {cars: Car[]; startId?: string | null}) {
     const stop = stopWidth();
     const flick = Math.abs(d.v) > 0.4 ? -Math.sign(d.v) * 0.5 : 0;
     go(Math.max(0, Math.min(cars.length - 1, Math.round(el.scrollLeft / stop + flick))));
-    // Snapping comes back once the strip has settled.
-    setTimeout(() => (el.style.scrollSnapType = ""), 600);
+    // Snapping comes back once the strip has come to rest, never mid-glide.
+    let done = false;
+    const restore = () => {
+      if (done) return;
+      done = true;
+      el.removeEventListener("scrollend", restore);
+      el.style.scrollSnapType = "";
+    };
+    el.addEventListener("scrollend", restore);
+    setTimeout(restore, 1500);
   };
 
   return (
@@ -210,7 +228,8 @@ function FormerStrip({cars, startId}: {cars: Car[]; startId?: string | null}) {
               if (dragged.current) return;
               if (i !== active) return go(i);
               sessionStorage.setItem(RETURN_TO_FORMER, car.id);
-              router.push(`/car/${car.id}`);
+              router.prefetch(`/car/${car.id}`);
+              leaveFor(() => router.push(`/car/${car.id}`));
             }}
           >
             <div className="fx-thumb strip-photo relative">
@@ -274,9 +293,9 @@ function FormerStrip({cars, startId}: {cars: Car[]; startId?: string | null}) {
         }`}
         aria-hidden={prompted}
       >
-        <div className="flex flex-col items-center gap-s4 px-s8 py-s6 rounded-3xl border border-white/10 bg-black/75 backdrop-blur-md shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
+        <div className="flex flex-col items-center gap-s3 px-s6 py-s4 rounded-3xl border border-white/10 bg-black/75 backdrop-blur-md shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9)]">
           <SwipeHint />
-          <span className="font-inter text-lead tracking-[0.3em] pl-[0.3em] uppercase text-zinc-200 whitespace-nowrap">
+          <span className="font-inter text-[calc(var(--text-lead)*0.85)] tracking-[0.3em] pl-[0.3em] uppercase text-zinc-200 whitespace-nowrap">
             Swipe to explore
           </span>
         </div>
@@ -306,7 +325,10 @@ function FormerTimeline({cars}: {cars: Car[]}) {
             key={car.id}
             className="timeline-row rise-in"
             style={{animationDelay: `${100 + i * 50}ms`}}
-            onClick={() => router.push(`/car/${car.id}`)}
+            onClick={() => {
+              router.prefetch(`/car/${car.id}`);
+              leaveFor(() => router.push(`/car/${car.id}`));
+            }}
           >
             <span className="font-bebas text-title tracking-wider text-zinc-400">{car.yearBought ?? ""}</span>
             <span className="timeline-rail" aria-hidden />
@@ -347,6 +369,10 @@ export default function GarageView({cars: initialCars}: {cars: Car[]}) {
   const [wantsFormer, setWantsFormer] = useState(false);
   // Coming back from a former resident's page: reopen the timeline on that car.
   const [returnTo, setReturnTo] = useState<string | null>(null);
+  // Coming back from a car's page: lift the veil it left behind.
+  useEffect(() => {
+    arrive();
+  }, []);
   useEffect(() => {
     const id = sessionStorage.getItem(RETURN_TO_FORMER);
     if (!id) return;
@@ -468,7 +494,11 @@ export default function GarageView({cars: initialCars}: {cars: Car[]}) {
                 {pageCars.map((car, i) => (
                   <button
                     key={car.id}
-                    onClick={() => router.push(`/car/${car.id}`)}
+                    onClick={(e) => {
+              e.currentTarget.dataset.tapped = "";
+              router.prefetch(`/car/${car.id}`);
+              leaveFor(() => router.push(`/car/${car.id}`));
+            }}
                     data-card-index={i}
                     data-nav-default={i === 0 ? "" : undefined}
                     className="fx-card rise-in pressable group min-h-0 flex flex-col relative bg-zinc-900 rounded-2xl overflow-hidden border border-zinc-800 active:border-white text-left"
@@ -480,7 +510,7 @@ export default function GarageView({cars: initialCars}: {cars: Car[]}) {
                       <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 to-transparent" />
 
                       {car.heroImage && Math.abs(p - page) <= 1 && (
-                        <CarMirror src={car.heroImage} sizes="(orientation: portrait) 50vw, 33vw" />
+                        <CarMirror src={car.heroImage} sizes="(orientation: portrait) 50vw, 36vw" />
                       )}
                       {car.heroImage ? (
                         <Image
@@ -489,7 +519,7 @@ export default function GarageView({cars: initialCars}: {cars: Car[]}) {
                           fill
                           // The current page and its neighbours load up front so a swipe never reveals blanks.
                           loading={Math.abs(p - page) <= 1 ? "eager" : "lazy"}
-                          sizes="(orientation: portrait) 50vw, 33vw"
+                          sizes="(orientation: portrait) 50vw, 36vw"
                           className="object-contain px-s3 pt-s3 transition-transform duration-500 group-active:scale-105"
                         />
                       ) : (

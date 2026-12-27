@@ -19,6 +19,12 @@ export const MODEL_ART: Record<string, string> = {
   panamera: "/brand/models/panamera.svg",
 };
 
+// The marque's crest behind the year and title on a car's page. The file is the
+// one-colour crest from the Simple Icons project (black on transparent); the
+// page shows it in faint white. To use other artwork, replace the file with
+// another one-colour SVG or transparent PNG. Set to null for plain lettering.
+export const BRAND_ART: string | null = "/brand/porsche-crest.svg";
+
 // "911 Targa 4S" → "911", "550A Spyder" → "550"; otherwise the first word.
 export function modelKey(name: string): string {
   return name.match(/\d{3}/)?.[0] ?? name.trim().split(/\s+/)[0] ?? "";
