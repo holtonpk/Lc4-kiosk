@@ -133,36 +133,56 @@ export default function AdminHomePage() {
               None yet. The kiosk only shows the Former Residents tab once there&apos;s at least one.
             </p>
           ) : (
-            <div className="rounded-2xl bg-white shadow divide-y divide-zinc-100">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5">
               {former.map((car) => (
-                <div key={car.id} className="flex items-center gap-4 px-4 py-3">
-                  <p className="w-14 flex-none text-body font-bold text-zinc-400">{car.yearBought ?? "—"}</p>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-body font-bold text-zinc-900">
-                      {car.year} {car.shortName || "Untitled Vehicle"}
-                    </p>
-                    <p className="flex items-center gap-2 text-caption text-zinc-500">
-                      {car.colorHex && (
-                        <span
-                          className="h-4 w-4 flex-none rounded-full border border-zinc-300"
-                          style={{backgroundColor: car.colorHex}}
-                        />
-                      )}
-                      {car.color || "No color set"}
-                    </p>
-                  </div>
+                <div
+                  key={car.id}
+                  className="rounded-2xl bg-white shadow overflow-hidden flex flex-col"
+                >
                   <button
                     onClick={() => router.push(`/admin/${car.id}`)}
-                    className="rounded-lg bg-zinc-900 text-white px-5 py-2.5 text-caption font-semibold hover:bg-zinc-700"
+                    className="text-left flex-1"
                   >
-                    Edit
+                    <div className="relative h-36 bg-zinc-100">
+                      {car.heroImage ? (
+                        <Image
+                          src={car.heroImage}
+                          alt={car.shortName}
+                          fill
+                          className="object-contain p-2"
+                        />
+                      ) : (
+                        <div className="absolute inset-0 flex items-center justify-center text-zinc-400 text-caption">
+                          No photo yet
+                        </div>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-caption text-zinc-500">{car.year}</p>
+                        <span className="rounded-full bg-zinc-200 px-2.5 py-0.5 text-caption font-semibold uppercase tracking-wider text-zinc-600">
+                          {car.yearBought ? `Bought ${car.yearBought}` : "Year bought not set"}
+                        </span>
+                      </div>
+                      <p className="text-xl font-bold text-zinc-900">
+                        {car.shortName || "Untitled Vehicle"}
+                      </p>
+                    </div>
                   </button>
-                  <button
-                    onClick={() => setToDelete(car)}
-                    className="rounded-lg border border-zinc-300 text-zinc-600 px-3 py-2.5 text-caption font-semibold hover:bg-zinc-50"
-                  >
-                    Remove
-                  </button>
+                  <div className="flex gap-2 px-4 pb-4">
+                    <button
+                      onClick={() => router.push(`/admin/${car.id}`)}
+                      className="flex-1 rounded-lg bg-zinc-900 text-white py-2.5 text-caption font-semibold hover:bg-zinc-700"
+                    >
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => setToDelete(car)}
+                      className="rounded-lg border border-zinc-300 text-zinc-600 px-3 py-2.5 text-caption font-semibold hover:bg-zinc-50"
+                    >
+                      Remove
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
