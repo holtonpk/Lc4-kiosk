@@ -38,6 +38,8 @@ export function youTubeEmbed(id: string, {autoplay = false} = {}): string {
     playsinline: "1",
     iv_load_policy: "3",
     color: "white",
+    // lets the page hear play/pause, so the idle timer waits for a playing video
+    enablejsapi: "1",
     ...(autoplay && {autoplay: "1"}),
   });
   return `https://www.youtube-nocookie.com/embed/${id}?${params}`;

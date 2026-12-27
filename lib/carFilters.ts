@@ -22,3 +22,7 @@ export function byYearBought(a: Car, b: Car) {
 // Set when a former resident's page is opened from the timeline, so the way
 // back lands on Former Residents with that car in focus (sessionStorage key).
 export const RETURN_TO_FORMER = "lc4-former";
+
+// Set once the "swipe to explore" prompt has been shown; cleared whenever the
+// home screen comes up, which is where a visitor's session starts.
+export const SWIPE_PROMPT_SEEN = "lc4-swipe-seen";

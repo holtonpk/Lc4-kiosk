@@ -1,5 +1,5 @@
 "use client";
-import {useState, useEffect} from "react";
+import {useState, useEffect, useLayoutEffect, useRef} from "react";
 import {useRouter} from "next/navigation";
 import type {Car} from "@/lib/cars";
 import Image from "next/image";
@@ -8,7 +8,10 @@ import {youTubeId, youTubeThumbnail, youTubeEmbed} from "@/lib/youtube";
 import {useFitGrid, useFitScale} from "@/lib/useFit";
 import {useLiveCar} from "@/lib/useLiveCars";
 import {carStats} from "@/lib/carStats";
-import {MODEL_ART, modelKey} from "@/lib/modelArt";
+import Logo from "@/components/Logo";
+import {arrive, leaveFor} from "@/lib/flight";
+import {optimized, warm, W_FULL, W_THUMB} from "@/lib/img";
+import {BRAND_ART, MODEL_ART, modelKey} from "@/lib/modelArt";
 import {RETURN_TO_FORMER} from "@/lib/carFilters";
 
 type Tab = "specs" | "videos" | "photos";
@@ -17,7 +20,7 @@ type LightboxState = {items: LightboxMedia[]; index: number} | null;
 
 function ExpandIcon() {
   return (
-    <div className="absolute top-s2 right-s2 size-s6 rounded-full bg-black/50 flex items-center justify-center pointer-events-none">
+    <div className="fx-expand absolute top-s2 right-s2 size-s6 rounded-full bg-black/50 flex items-center justify-center pointer-events-none">
       <svg className="size-s3" viewBox="0 0 16 16" fill="none">
         <path
           d="M6 2H2v4M10 2h4v4M6 14H2v-4M10 14h4v-4"
@@ -95,12 +98,60 @@ function Lightbox({
     return () => window.removeEventListener("keydown", onKey);
   }, [state, count, onClose, onNavigate]);
 
+  // Swiping a photo sideways moves to the next or previous one. The photo
+  // follows the finger; past a short distance it changes, otherwise it
+  // springs back. `from` is the side the incoming photo slides in from.
+  const body = useRef<HTMLDivElement>(null);
+  const drag = useRef<{x: number; dx: number} | null>(null);
+  const swiped = useRef(false);
+  const [from, setFrom] = useState(0);
+  const step = (by: 1 | -1) => {
+    if (!state) return;
+    setFrom(by);
+    onNavigate((state.index + by + count) % count);
+  };
+  const swipeable = count > 1 && item?.type === "image";
+  const onPointerDown = (e: React.PointerEvent) => {
+    swiped.current = false;
+    if (!swipeable || (e.target as HTMLElement).closest("button")) return;
+    drag.current = {x: e.clientX, dx: 0};
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    const el = body.current;
+    if (!d || !el) return;
+    d.dx = e.clientX - d.x;
+    if (Math.abs(d.dx) < 8) return;
+    swiped.current = true;
+    el.style.transition = "none";
+    el.style.transform = `translateX(${d.dx}px)`;
+    el.style.opacity = String(Math.max(0.35, 1 - Math.abs(d.dx) / 900));
+  };
+  const onPointerUp = () => {
+    const d = drag.current;
+    const el = body.current;
+    drag.current = null;
+    if (!d || !el || !swiped.current) return;
+    const far = Math.abs(d.dx) > 70;
+    el.style.transition = far ? "none" : "transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 260ms";
+    el.style.transform = "";
+    el.style.opacity = "";
+    if (far) step(d.dx < 0 ? 1 : -1);
+  };
+
+  // Closed: the next photo opened fades in rather than sliding.
+  if (!state && from) setFrom(0);
   if (!state || !item) return null;
 
   return (
     <div
       className="fixed inset-0 z-[100] bg-black/95 flex items-center justify-center p-page"
-      onClick={onClose}
+      // A swipe ends in a click on whatever is under the finger: don't let that close the view.
+      onClick={() => (swiped.current ? (swiped.current = false) : onClose())}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
       data-nav-scope
       data-nav-own-arrows="x"
     >
@@ -123,25 +174,35 @@ function Lightbox({
         <>
           <NavArrow
             direction="prev"
-            onClick={() => onNavigate((state.index - 1 + count) % count)}
+            onClick={() => step(-1)}
           />
           <NavArrow
             direction="next"
-            onClick={() => onNavigate((state.index + 1) % count)}
+            onClick={() => step(1)}
           />
         </>
       )}
 
       <div
+        ref={body}
         className="flex flex-col items-center gap-s2 max-w-full max-h-full"
-        onClick={(e) => e.stopPropagation()}
+        onClick={(e) => {
+          e.stopPropagation();
+          swiped.current = false;
+        }}
       >
         {item.type === "image" ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={item.src}
+            // A screen-sized copy, not the original upload: a fraction of the
+            // download, and already fetched by the time it is opened.
+            key={item.src}
+            src={optimized(item.src, W_FULL)}
             alt=""
-            className="max-w-full max-h-[85vh] object-contain"
+            decoding="async"
+            draggable={false}
+            style={{"--lb-from": `${from * 90}px`} as React.CSSProperties}
+            className="lightbox-photo max-w-full max-h-[85vh] object-contain select-none"
           />
         ) : item.type === "youtube" ? (
           <div className="w-[min(88vw,calc(80vh*16/9))] aspect-video rounded-lg overflow-hidden bg-black shadow-2xl">
@@ -219,6 +280,35 @@ const DIGITS: Record<string, string> = {
 // The model name behind the car. Uses the official badge artwork when one has
 // been supplied (lib/modelArt.ts), otherwise the numerals above. Only the
 // polished look shows it (polish.css).
+// The marque's name standing faintly behind the year and title, the way the
+// model number stands behind the car. Supplied artwork (lib/modelArt.ts) if
+// there is any, otherwise our own lettering, set wide.
+function BrandMark({className}: {className: string}) {
+  if (BRAND_ART)
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img aria-hidden alt="" src={BRAND_ART} className={`fx-brand-mark fx-brand-crest hidden ${className}`} />;
+  return (
+    <svg aria-hidden className={`fx-brand-mark hidden ${className}`} viewBox="0 0 760 100" preserveAspectRatio="xMaxYMid meet">
+      <defs>
+        <linearGradient id="fx-brand-fade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="760" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.02" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0.1" />
+        </linearGradient>
+      </defs>
+      <text
+        x="2"
+        y="88"
+        textLength="756"
+        lengthAdjust="spacingAndGlyphs"
+        fill="url(#fx-brand-fade)"
+        style={{fontFamily: "var(--font-inter), Inter, sans-serif", fontSize: 118, fontWeight: 800}}
+      >
+        PORSCHE
+      </text>
+    </svg>
+  );
+}
+
 function ModelMark({name}: {name: string}) {
   const key = modelKey(name);
   const art = MODEL_ART[key] ?? MODEL_ART[key.toLowerCase()];
@@ -256,7 +346,7 @@ function ModelMark({name}: {name: string}) {
           textLength={width - 4}
           lengthAdjust="spacingAndGlyphs"
           fill="url(#fx-mark-fade)"
-          style={{fontFamily: "'Bebas Neue', sans-serif", fontSize: 150, textTransform: "uppercase"}}
+          style={{fontFamily: "var(--font-bebas)", fontSize: 150, textTransform: "uppercase"}}
         >
           {key}
         </text>
@@ -345,11 +435,33 @@ export default function CarView({car: initialCar, best}: {car: Car; best?: Garag
   useEffect(() => {
     if (!liveCar) router.replace("/garage");
   }, [liveCar, router]);
-  const [tab, setTab] = useState<Tab>("specs");
+  const [tab, setTabRaw] = useState<Tab>("specs");
+  // True once a tab has been chosen by hand: from then on the headline figures
+  // ease in with the panel instead of replaying the page's opening.
+  const [switched, setSwitched] = useState(false);
+  const setTab = (t: Tab) => {
+    setSwitched(true);
+    setTabRaw(t);
+  };
+  // Arriving from the garage: lift the veil it left behind (lib/flight.ts).
+  useLayoutEffect(() => {
+    arrive();
+  }, []);
+  // Once this page has settled, fetch the car's gallery in the background:
+  // first the tiles, then the full-screen copies, so Photos opens at once and
+  // so does each photo.
+  useEffect(() => {
+    const photos = [car.heroImage, ...(car.photos ?? [])].filter(Boolean);
+    const id = window.requestIdleCallback?.(
+      () => warm([...(car.photos ?? []).map((src) => optimized(src, W_THUMB)), ...photos.map((src) => optimized(src, W_FULL))], 2),
+      {timeout: 2500},
+    );
+    return () => window.cancelIdleCallback?.(id ?? 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [car.id]);
   const [visible, setVisible] = useState(false);
   const [statsVisible, setStatsVisible] = useState(false);
   const [lightbox, setLightbox] = useState<LightboxState>(null);
-
   useEffect(() => {
     const t1 = setTimeout(() => setVisible(true), 50);
     const t2 = setTimeout(() => setStatsVisible(true), 700);
@@ -402,8 +514,34 @@ export default function CarView({car: initialCar, best}: {car: Car; best?: Garag
   // Former residents go back to their place on the timeline, not the grid.
   function back() {
     if (car.former) sessionStorage.setItem(RETURN_TO_FORMER, car.id);
-    router.push("/garage");
+    router.prefetch("/garage");
+    leaveFor(() => router.push("/garage"));
   }
+
+  // The tab buttons, drawn below the stats.
+  const tabBar = (extra: string) => (
+    <div className={`fx-tabs flex-none flex gap-s2 pb-s3 border-b border-zinc-900 ${extra}`} role="tablist">
+      {tabs.map((t) => (
+        <button
+          key={t.key}
+          role="tab"
+          aria-selected={tab === t.key}
+          onClick={() => setTab(t.key)}
+          className={`fx-pilltab pressable min-h-touch flex items-center gap-s2 px-s4 rounded-xl font-inter text-caption tracking-[0.2em] uppercase ${
+            tab === t.key
+              ? "bg-white text-black"
+              : "bg-zinc-900 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300 active:bg-zinc-800"
+          }`}
+        >
+          {t.icon}
+          {t.label}
+          {t.key !== "specs" && (t.key === "photos" ? car.photos.length : car.videos.length) > 0 && (
+            <span className="fx-tab-count hidden">{t.key === "photos" ? car.photos.length : car.videos.length}</span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="screen fx-car bg-black">
@@ -413,7 +551,7 @@ export default function CarView({car: initialCar, best}: {car: Car; best?: Garag
       >
         <button
           onClick={back}
-          className="pressable min-h-touch flex items-center gap-s2 pl-s3 pr-s4 rounded-full border border-zinc-700 text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900"
+          className="fx-back pressable min-h-touch flex items-center gap-s2 pl-s3 pr-s4 rounded-full border border-zinc-700 text-zinc-300 hover:text-white hover:border-zinc-500 active:bg-zinc-900"
           aria-label={car.former ? "Back to former residents" : "Back to all vehicles"}
         >
           <svg className="size-s3" viewBox="0 0 20 20" fill="none">
@@ -429,11 +567,14 @@ export default function CarView({car: initialCar, best}: {car: Car; best?: Garag
             {car.former ? "Former Residents" : "All Vehicles"}
           </span>
         </button>
-        <div className="text-right">
-          <p className="font-inter text-caption tracking-[0.3em] uppercase text-zinc-500">
+        {/* The LC4 mark, centred in the bar (polished look only). */}
+        <Logo onDark className="fx-car-logo hidden" />
+        <div className="fx-car-title relative text-right">
+          <BrandMark className="" />
+          <p className="relative font-inter text-caption tracking-[0.3em] uppercase text-zinc-500">
             {car.year}
           </p>
-          <h1 className="font-bebas text-title tracking-wider">
+          <h1 className="relative font-bebas text-title tracking-wider">
             {car.shortName}
           </h1>
         </div>
@@ -465,7 +606,8 @@ export default function CarView({car: initialCar, best}: {car: Car; best?: Garag
                 src={car.heroImage}
                 alt={car.model}
                 fill
-                loading="eager"
+                preload
+                fetchPriority="high"
                 sizes="(orientation: portrait) 100vw, 36vw"
                 className="object-contain p-s6"
               />
@@ -499,9 +641,13 @@ export default function CarView({car: initialCar, best}: {car: Car; best?: Garag
 
         {/* Info, stats, tabs — the tab panel takes whatever height is left */}
         <div
-          className={`min-h-0 flex flex-col gap-s3 px-page pt-s4 pb-s6 transition-all duration-700 delay-200 ${visible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-6"}`}
+          data-tab={tab}
+          data-switched={switched ? "" : undefined}
+          className={`fx-info min-h-0 flex flex-col gap-s3 px-page pt-s4 pb-s6 transition-all duration-700 delay-200 ${visible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-6"}`}
         >
-          <div className="flex-none">
+          <div className="fx-info-head relative flex-none">
+            <BrandMark className="fx-info-crest" />
+            <p className="fx-info-year hidden font-inter text-caption tracking-[0.3em] uppercase text-zinc-500 mb-s1">{car.year}</p>
             {car.former && (
               <p className="font-inter text-caption tracking-[0.3em] uppercase text-[#5B9BD5] mb-s1">
                 Former resident{car.yearBought ? ` · Joined the garage in ${car.yearBought}` : ""}
@@ -544,24 +690,7 @@ export default function CarView({car: initialCar, best}: {car: Car; best?: Garag
           )}
 
           {/* Tab buttons */}
-          <div className="flex-none flex gap-s2 pb-s3 border-b border-zinc-900" role="tablist">
-            {tabs.map((t) => (
-              <button
-                key={t.key}
-                role="tab"
-                aria-selected={tab === t.key}
-                onClick={() => setTab(t.key)}
-                className={`fx-pilltab pressable min-h-touch flex items-center gap-s2 px-s4 rounded-xl font-inter text-caption tracking-[0.2em] uppercase ${
-                  tab === t.key
-                    ? "bg-white text-black"
-                    : "bg-zinc-900 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300 active:bg-zinc-800"
-                }`}
-              >
-                {t.icon}
-                {t.label}
-              </button>
-            ))}
-          </div>
+          {tabBar("")}
 
           {/* Tab content — sized to fit, never scrolls */}
           <div className="fx-panel flex-1 min-h-0">
@@ -621,7 +750,7 @@ function SpecItem({text}: {text: string}) {
 
 // Every spec stays on screen at once: two balanced columns at body size,
 // shrinking slightly (to no less than ~20px) only if a long CMS entry needs it.
-function SpecsTab({car}: {car: Car}) {
+function ClassicSpecs({car}: {car: Car}) {
   const sections = [
     {label: "Engine", items: car.specs.engine},
     {label: "Drivetrain & Transmission", items: car.specs.drivetrain},
@@ -630,7 +759,7 @@ function SpecsTab({car}: {car: Car}) {
   ].filter((s) => s.items.length > 0);
   const {box, content} = useFitScale([car.id]);
   return (
-    <div ref={box} className="h-full">
+    <div ref={box} className="fx-classic-specs h-full">
       <div ref={content} className="columns-2 gap-x-s6">
         {sections.map((section) => (
           <div key={section.label} className="break-inside-avoid pb-s4">
@@ -651,6 +780,75 @@ function SpecsTab({car}: {car: Car}) {
         ))}
       </div>
     </div>
+  );
+}
+
+type SpecTile = {label: string; main: string; note: string; wide: boolean};
+
+// "Top Speed: 194 mph (312 km/h)" → label "Top Speed", figure "194 mph", and
+// the bracketed conversion as a quieter note beside it.
+function specTiles(items: string[]): SpecTile[] {
+  const tiles = items.map((text): SpecTile => {
+    const i = text.indexOf(":");
+    const label = i === -1 ? "" : text.slice(0, i).trim();
+    const value = (i === -1 ? text : text.slice(i + 1)).trim();
+    const m = value.match(/^(.*?)\s*\(([^()]*)\)\s*$/);
+    // Non-breaking hyphens keep "lb-ft" and "7-speed" from splitting across lines.
+    const main = (m && m[1] ? m[1] : value).replace(/(\w)-(\w)/g, "$1\u2011$2");
+    const note = m && m[1] ? m[2] : "";
+    return {label, main, note, wide: main.length + note.length > 24 || label.length > 20};
+  });
+  // Short figures sit two to a row; one left without a partner takes the row.
+  for (let i = 0; i < tiles.length; i++) {
+    if (tiles[i].wide) continue;
+    if (tiles[i + 1] && !tiles[i + 1].wide) i++;
+    else tiles[i].wide = true;
+  }
+  return tiles;
+}
+
+// The polished spec sheet: four titled groups in two columns, each figure a
+// small tile with its name above it. Everything is on screen at once; type
+// shrinks slightly only if a long entry needs the room.
+function SpecSheet({car}: {car: Car}) {
+  const sections = [
+    {label: "Engine", items: car.specs.engine},
+    {label: "Drivetrain", items: car.specs.drivetrain},
+    {label: "Performance", items: car.specs.performance},
+    {label: "Body & Dimensions", items: car.specs.dimensions},
+  ].filter((s) => s.items.length > 0);
+  const {box, content} = useFitScale([car.id], 0.72);
+  return (
+    <div ref={box} className="fx-sheet hidden h-full">
+      <div ref={content} className="fx-sheet-cols">
+        {sections.map((section) => (
+          <section key={section.label} className="fx-sheet-group">
+            <h3 className="fx-sheet-head font-inter">{section.label}</h3>
+            <div className="fx-sheet-grid">
+              {specTiles(section.items).map((t, i) => (
+                <div key={i} className={`fx-sheet-tile ${t.wide ? "fx-sheet-wide" : ""}`}>
+                  {t.label && <p className="fx-sheet-label font-inter">{t.label}</p>}
+                  <p className="fx-sheet-value font-inter">
+                    {t.main}
+                    {t.note && <span className="fx-sheet-note">{t.note}</span>}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Classic and polished specs are separate markup; the stylesheet shows one.
+function SpecsTab({car}: {car: Car}) {
+  return (
+    <>
+      <ClassicSpecs car={car} />
+      <SpecSheet car={car} />
+    </>
   );
 }
 

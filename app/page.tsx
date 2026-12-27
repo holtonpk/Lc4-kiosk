@@ -2,6 +2,7 @@
 import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
 import Logo from "@/components/Logo";
+import {SWIPE_PROMPT_SEEN} from "@/lib/carFilters";
 
 // A pointing hand that taps, with a ring rippling out from the fingertip.
 function TapHint() {
@@ -28,6 +29,9 @@ export default function Screensaver() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
+    // The home screen is where a session starts: the next visitor gets the
+    // "swipe to explore" prompt again.
+    sessionStorage.removeItem(SWIPE_PROMPT_SEEN);
     setTimeout(() => setVisible(true), 100);
   }, []);
 
